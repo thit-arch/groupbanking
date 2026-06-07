@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BPI Family Space · Interactive Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #d31145; --dark: #2d2926; --purple: #7c3aed;
+  --bg: #F0F2F5; --white: #ffffff;
+  --text: #111827; --muted: #6b7280; --border: #e5e7eb;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── HEADER ── */
+header {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: 14px 28px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.brand h1 { font-size: 18px; font-weight: 900; color: var(--red); letter-spacing: -.4px; }
+.brand p  { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-top: 2px; }
+.header-controls { display: flex; align-items: center; gap: 16px; }
+.control-group { display: flex; align-items: center; gap: 6px; }
+.control-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.toggle-group { display: flex; background: #f3f4f6; border-radius: 10px; padding: 3px; gap: 2px; }
+.tog { padding: 6px 12px; border-radius: 8px; border: none; font-family: 'Inter',sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; background: transparent; color: var(--muted); transition: all .2s; }
+.tog.active { background: var(--red); color: #fff; box-shadow: 0 2px 6px rgba(211,17,69,.3); }
+
+/* ── LAYOUT ── */
+main { max-width: 1380px; margin: 0 auto; padding: 20px 20px 48px; display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+
+/* ── LEFT PANEL ── */
+.left-panel { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--white); border-radius: 24px; border: 1px solid var(--border); padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.card-title { font-size: 12px; font-weight: 800; color: var(--text); margin-bottom: 18px; letter-spacing: -.1px; }
+
+/* ── SEQUENCE DIAGRAM ── */
+.seq-actors { display: flex; justify-content: space-between; padding: 0 8%; margin-bottom: 12px; }
+.seq-actor { display: flex; flex-direction: column; align-items: center; }
+.actor-box {
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  background: var(--white); border: 1.5px solid var(--border); border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06); white-space: nowrap;
+}
+.actor-box.bpi   { border-color: rgba(211,17,69,.2); background: rgba(211,17,69,.03); }
+.actor-box.ebp   { border-color: rgba(124,58,237,.25); background: rgba(124,58,237,.04); }
+.actor-icon { font-size: 14px; }
+.actor-name { font-size: 11px; font-weight: 800; color: var(--text); }
+.actor-role { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-top: 1px; }
+.actor-role.red    { color: var(--red); }
+.actor-role.purple { color: var(--purple); }
+.actor-role.gray   { color: var(--muted); }
+
+/* messages */
+.seq-msgs { position: relative; width: 100%; padding: 6px 0; }
+.lifelines { position: absolute; inset: 0; display: flex; justify-content: space-between; padding: 0 8.5%; pointer-events: none; }
+.lifeline { width: 1px; background: repeating-linear-gradient(to bottom,#d1d5db 0,#d1d5db 4px,transparent 4px,transparent 9px); }
+.msg-list  { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.msg-row   { position: relative; height: 42px; display: flex; align-items: center; transition: opacity .35s ease; }
+.msg-row.future { opacity: .1; }
+.msg-row.past   { opacity: .32; }
+.msg-row.active { opacity: 1; }
+
+.arrow-line {
+  position: absolute; height: 2px; top: 50%; transform: translateY(-50%);
+  transition: background-color .35s ease;
+}
+.arrow-line.active { background: var(--red); }
+.arrow-line.past   { background: #94a3b8; }
+.arrow-line.future { background: #e5e7eb; }
+
+.arrowhead {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 0; height: 0;
+  border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+}
+.arrowhead.r { right: -1px; border-left: 8px solid currentColor; }
+.arrowhead.l { left: -1px;  border-right: 8px solid currentColor; }
+.arrowhead.active { color: var(--red); }
+.arrowhead.past   { color: #94a3b8; }
+.arrowhead.future { color: #e5e7eb; }
+
+.msg-label {
+  position: absolute; top: 3px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; font-weight: 700; white-space: nowrap;
+  padding: 2px 8px; border-radius: 6px; border: 1px solid transparent;
+  pointer-events: none; transition: all .3s ease;
+}
+.msg-label.active {
+  color: var(--red); background: #fdf3f5; border-color: rgba(211,17,69,.2);
+  box-shadow: 0 0 0 3px rgba(211,17,69,.08);
+}
+.msg-label.past   { color: #94a3b8; background: var(--white); border-color: #f1f5f9; }
+.msg-label.future { color: #d1d5db; background: transparent; }
+
+/* ── STEP PROGRESS ── */
+.progress-row { display: flex; align-items: center; overflow-x: auto; padding: 2px 0 6px; gap: 0; }
+.step-node { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.step-dot {
+  width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 9px; font-weight: 900; transition: all .3s;
+}
+.step-dot.done    { background: var(--red); color: #fff; }
+.step-dot.current { background: var(--red); color: #fff; box-shadow: 0 0 0 4px rgba(211,17,69,.2); transform: scale(1.12); }
+.step-dot.todo    { background: #e5e7eb; color: #9ca3af; }
+.step-lbl { font-size: 8px; font-weight: 700; margin-top: 4px; text-align: center; max-width: 54px; line-height: 1.2; }
+.step-lbl.done    { color: var(--muted); }
+.step-lbl.current { color: var(--red); }
+.step-lbl.todo    { color: #d1d5db; }
+.step-conn { flex: 1; min-width: 8px; height: 2px; margin-bottom: 18px; transition: background .3s; }
+.step-conn.done { background: var(--red); }
+.step-conn.todo { background: #e5e7eb; }
+
+/* ── CONTEXT PANEL ── */
+.context-card {
+  border-radius: 22px; padding: 18px 22px; transition: background .3s;
+}
+.context-card.biz  { background: var(--red); color: #fff; }
+.context-card.tech { background: #111827; color: #fff; }
+.ctx-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.ctx-icon { width: 34px; height: 34px; background: rgba(255,255,255,.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.ctx-meta { display: flex; flex-direction: column; gap: 3px; }
+.ctx-tag  { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; opacity: .65; }
+.ctx-step { font-size: 10px; font-weight: 700; background: rgba(255,255,255,.2); padding: 2px 8px; border-radius: 20px; display: inline-block; }
+.ctx-text { font-size: 12.5px; line-height: 1.65; opacity: .95; }
+
+/* ── RIGHT PANEL ── */
+.right-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; position: sticky; top: 80px; }
+
+/* ── PHONE ── */
+.phone-frame {
+  background: #f8f9fa; border: 12px solid #1a1a1a; border-radius: 44px;
+  height: 620px; width: 280px; overflow: hidden; position: relative;
+  box-shadow: 0 20px 60px rgba(0,0,0,.22), 0 6px 16px rgba(0,0,0,.12);
+}
+.phone-status {
+  position: absolute; top: 0; left: 0; right: 0; height: 38px;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 30;
+}
+.phone-notch {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 72px; height: 16px; background: #1a1a1a; border-radius: 0 0 12px 12px;
+}
+.phone-time { font-size: 10px; font-weight: 800; }
+.phone-bat  { font-size: 10px; font-weight: 700; display: flex; align-items: center; gap: 3px; }
+.phone-hdr {
+  position: absolute; top: 38px; left: 0; right: 0; background: var(--white);
+  padding: 8px 14px; display: flex; align-items: center; justify-content: space-between;
+  z-index: 20; border-bottom: 1px solid #f3f4f6;
+}
+.phone-hdr-left { display: flex; align-items: center; gap: 8px; }
+.back-btn { border: none; background: none; cursor: pointer; color: var(--red); font-size: 18px; line-height: 1; padding: 0; font-family: 'Inter',sans-serif; }
+.phone-title { font-size: 14px; font-weight: 800; color: var(--text); }
+.phone-bell  { font-size: 16px; color: #9ca3af; transition: color .3s; }
+.phone-bell.alert { color: var(--red); animation: bellBounce .8s ease-in-out infinite; }
+.phone-content {
+  position: absolute; top: 82px; left: 0; right: 0; bottom: 62px;
+  overflow-y: auto; overflow-x: hidden;
+}
+.phone-content::-webkit-scrollbar { width: 0; }
+.phone-nav {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 62px; background: var(--white);
+  border-top: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-around; z-index: 30;
+}
+.nav-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.nav-tab-icon { font-size: 18px; }
+.nav-tab-lbl  { font-size: 9px; font-weight: 700; color: #9ca3af; }
+.nav-tab.active .nav-tab-lbl { color: var(--red); }
+.nav-pay {
+  width: 38px; height: 38px; background: var(--red); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+  margin-bottom: 16px; border: 4px solid var(--white);
+  box-shadow: 0 4px 10px rgba(211,17,69,.4);
+}
+
+/* ── NAV CONTROLS ── */
+.nav-controls { display: flex; align-items: center; justify-content: space-between; width: 280px; }
+.nav-btn {
+  display: flex; align-items: center; gap: 5px; padding: 8px 14px;
+  border: 1.5px solid var(--border); border-radius: 12px; background: var(--white);
+  font-family: 'Inter',sans-serif; font-size: 11px; font-weight: 700; color: #374151;
+  cursor: pointer; transition: all .2s;
+}
+.nav-btn:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+.nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+.nav-btn.fwd { background: var(--red); color: #fff; border-color: var(--red); }
+.nav-btn.fwd:hover:not(:disabled) { background: #b50e3c; }
+.nav-btn.fwd:disabled { background: #e5e7eb; color: #9ca3af; border-color: #e5e7eb; }
+.step-ctr { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+/* ── SCREEN COMPONENTS ── */
+.sp { padding: 14px; }
+.animate-in { animation: fadeUp .3s ease-out forwards; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Welcome */
+.welcome-title { font-size: 20px; font-weight: 900; line-height: 1.2; margin-bottom: 8px; }
+.welcome-title span { color: var(--red); }
+.welcome-sub { font-size: 11px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+.feat-card {
+  background: var(--white); border: 1.5px solid #f3f4f6; border-radius: 18px;
+  padding: 12px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.feat-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.feat-icon.r { background: #fff0f3; }
+.feat-icon.g { background: #f3f4f6; }
+.feat-info h4 { font-size: 12px; font-weight: 700; }
+.feat-info p  { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.feat-chev { margin-left: auto; color: #d1d5db; font-size: 14px; }
+
+/* Buttons */
+.btn-primary {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; background: var(--red); color: #fff; border: none; border-radius: 14px;
+  padding: 13px; font-family: 'Inter',sans-serif; font-size: 13px; font-weight: 800;
+  cursor: pointer; box-shadow: 0 4px 14px rgba(211,17,69,.25); transition: all .2s;
+  margin-top: 8px;
+}
+.btn-primary:hover { background: #b50e3c; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; background: #f3f4f6; color: var(--text); border: none; border-radius: 14px;
+  padding: 13px; font-family: 'Inter',sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: all .2s; margin-top: 8px;
+}
+
+/* Form */
+.screen-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+.screen-sub   { font-size: 11px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+.ff { position: relative; margin-bottom: 18px; }
+.ff label {
+  position: absolute; top: -8px; left: 12px; background: var(--white);
+  padding: 0 4px; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.ff input, .ff select {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 14px;
+  font-family: 'Inter',sans-serif; font-size: 12px; outline: none; appearance: none;
+  background: var(--white); transition: border-color .2s;
+}
+.ff input:focus, .ff select:focus { border-color: var(--red); }
+.reg-notice {
+  background: #fff0f3; border: 1.5px solid rgba(211,17,69,.15); border-radius: 14px;
+  padding: 10px 12px; display: flex; gap: 8px; margin-bottom: 14px;
+}
+.reg-notice p { font-size: 10px; color: var(--red); font-weight: 600; line-height: 1.6; }
+
+/* Upload */
+.upload-zone {
+  border: 2px dashed #d1d5db; border-radius: 14px; padding: 20px;
+  text-align: center; background: #f9fafb; margin-bottom: 10px; cursor: pointer;
+  transition: border-color .2s;
+}
+.upload-zone:hover { border-color: var(--red); }
+.upload-zone .u-icon { font-size: 28px; margin-bottom: 6px; }
+.upload-zone .u-text { font-size: 11px; font-weight: 700; color: var(--muted); }
+.upload-zone .u-hint { font-size: 9px; color: #9ca3af; margin-top: 3px; }
+.uploaded-file {
+  background: #f0fdf4; border: 1.5px solid #a7f3d0; border-radius: 12px;
+  padding: 8px 12px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+.uploaded-file .uf-name  { font-size: 11px; font-weight: 700; color: #065f46; }
+.uploaded-file .uf-size  { font-size: 9px; color: #6b7280; }
+.consent-badge {
+  background: #f0fdf4; border: 1.5px solid #a7f3d0; border-radius: 12px;
+  padding: 9px 12px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.consent-badge span.cb-label { font-size: 11px; font-weight: 700; color: #065f46; }
+
+/* Processing screen */
+.proc-wrap { text-align: center; padding: 20px 14px 10px; }
+.proc-spinner {
+  width: 52px; height: 52px; border: 4px solid #fde8ef; border-top-color: var(--red);
+  border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bellBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.proc-title { font-size: 15px; font-weight: 800; color: var(--red); margin-bottom: 4px; }
+.proc-sub   { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+.proc-steps { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.proc-step  {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  background: var(--white); border-radius: 12px; border: 1.5px solid #f3f4f6;
+}
+.ps-icon {
+  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+}
+.ps-icon.done    { background: #f0fdf4; }
+.ps-icon.loading { background: #fff0f3; animation: loadPulse 1.4s ease-in-out infinite; }
+.ps-icon.pending { background: #f9fafb; opacity: .45; }
+@keyframes loadPulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+.ps-text { font-size: 11px; font-weight: 700; color: var(--text); }
+.ps-sub  { font-size: 9px; color: var(--muted); margin-top: 1px; }
+.proc-badge {
+  margin: 6px 14px 14px; padding: 6px 12px; background: rgba(124,58,237,.07);
+  border: 1px solid rgba(124,58,237,.15); border-radius: 10px;
+  font-size: 9px; font-weight: 700; color: var(--purple); text-align: center; letter-spacing: .04em;
+}
+
+/* Success */
+.suc-card {
+  margin: 0 0 14px; background: #fff0f3; border: 2px solid rgba(211,17,69,.15);
+  border-radius: 22px; padding: 20px; text-align: center;
+}
+.suc-icon { width: 56px; height: 56px; background: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.suc-title { font-size: 17px; font-weight: 900; margin-bottom: 6px; }
+.suc-text  { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.acct-badge {
+  background: var(--white); border: 1.5px solid #f3f4f6; border-radius: 12px;
+  padding: 10px 14px; margin: 12px 0; display: flex; align-items: center; justify-content: space-between;
+}
+.acct-lbl { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.acct-val { font-size: 13px; font-weight: 800; }
+
+/* Permissions */
+.perm-row {
+  background: var(--white); border: 1.5px solid #f3f4f6; border-radius: 14px;
+  padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+}
+.perm-info h4 { font-size: 12px; font-weight: 700; }
+.perm-info p  { font-size: 9px; color: var(--muted); margin-top: 1px; }
+.tog-sw {
+  width: 38px; height: 22px; border-radius: 11px; position: relative; cursor: pointer;
+  border: none; transition: background .3s; flex-shrink: 0;
+}
+.tog-sw.on  { background: var(--red); }
+.tog-sw.off { background: #d1d5db; }
+.tog-thumb {
+  position: absolute; top: 2px; width: 18px; height: 18px; background: var(--white);
+  border-radius: 50%; transition: left .3s; box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+.tog-sw.on  .tog-thumb { left: 17px; }
+.tog-sw.off .tog-thumb { left: 2px; }
+.ai-btn {
+  width: 100%; background: linear-gradient(135deg,#111827,#1f2937); color: #fff; border: none;
+  border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; font-family: 'Inter',sans-serif; margin-top: 10px; transition: opacity .2s;
+}
+.ai-btn:hover { opacity: .9; }
+.ai-inner { display: flex; align-items: center; gap: 10px; }
+.ai-icon-wrap { background: rgba(255,255,255,.1); width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.ai-lbl-top { font-size: 9px; font-weight: 700; color: rgba(255,255,255,.55); text-transform: uppercase; letter-spacing: .08em; }
+.ai-lbl     { font-size: 12px; font-weight: 800; }
+.ai-advice-box {
+  background: #fefce8; border: 1.5px solid #fde68a; border-radius: 14px;
+  padding: 12px; margin-top: 8px;
+}
+.ai-advice-box p { font-size: 11px; color: #78350f; line-height: 1.6; white-space: pre-wrap; }
+
+/* Notification */
+.notif-card {
+  background: var(--white); border: 1.5px solid #f3f4f6; border-radius: 18px;
+  padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.08); animation: notifFloat 1.2s ease-in-out infinite;
+  margin: 14px 14px 0;
+}
+@keyframes notifFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.notif-icon { width: 38px; height: 38px; background: #fff0f3; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.notif-info h4 { font-size: 12px; font-weight: 800; }
+.notif-info p  { font-size: 10px; color: var(--muted); }
+.invite-card {
+  margin: 12px 14px 0; background: var(--white); border: 1.5px solid #f3f4f6;
+  border-radius: 22px; padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.08);
+}
+.invite-card .inv-emoji { font-size: 32px; margin-bottom: 10px; display: block; }
+.invite-card h3 { font-size: 17px; font-weight: 900; margin-bottom: 6px; }
+.invite-card p  { font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+.expiry-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  background: #f3f4f6; border-radius: 20px; font-size: 9px; font-weight: 700; color: var(--muted); margin-bottom: 14px;
+}
+
+/* Invite sent */
+.invite-sent {
+  margin: 14px; background: #f9fafb; border: 2px solid var(--border); border-radius: 22px; padding: 22px; text-align: center;
+}
+.invite-sent .is-icon  { font-size: 44px; margin-bottom: 10px; }
+.invite-sent .is-title { font-size: 17px; font-weight: 900; margin-bottom: 6px; }
+.invite-sent .is-text  { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.invite-sent .is-badge {
+  margin: 10px auto 0; display: inline-flex; align-items: center; gap: 5px;
+  background: var(--white); border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 5px 10px; font-size: 9px; font-weight: 700; color: var(--muted);
+}
+
+/* Sync / Trigger screen */
+.sync-screen {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; padding: 28px 14px; text-align: center;
+}
+.sync-graphic {
+  position: relative; width: 88px; height: 88px; margin-bottom: 20px;
+}
+.sync-bg {
+  width: 88px; height: 88px; background: var(--white); border: 2px solid #f3f4f6;
+  border-radius: 26px; display: flex; align-items: center; justify-content: center;
+  font-size: 36px; box-shadow: 0 4px 10px rgba(0,0,0,.06);
+}
+.sync-pulse {
+  position: absolute; inset: -8px; border-radius: 34px;
+  border: 2px solid rgba(211,17,69,.25); animation: pulsering 1.5s ease-in-out infinite;
+}
+@keyframes pulsering { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.08); opacity: .4; } }
+.sync-title { font-size: 15px; font-weight: 800; margin-bottom: 5px; }
+.sync-sub   { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+.sync-badge { font-size: 9px; font-weight: 700; color: var(--purple); background: rgba(124,58,237,.08); border: 1px solid rgba(124,58,237,.15); padding: 4px 10px; border-radius: 20px; display: inline-block; margin-bottom: 20px; }
+
+/* Device auth */
+.device-list {
+  background: var(--white); border: 1.5px solid #f3f4f6; border-radius: 18px; padding: 14px; margin-bottom: 12px;
+}
+.device-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.device-row + .device-row { border-top: 1px solid #f9fafb; }
+.dev-icon { width: 38px; height: 38px; border-radius: 50%; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.dev-icon.pend { background: #fff0f3; animation: loadPulse 1.4s ease-in-out infinite; }
+.dev-info h4 { font-size: 12px; font-weight: 700; }
+.dev-info p  { font-size: 9px; color: var(--muted); margin-top: 1px; }
+.dev-info p.act { color: var(--red); font-weight: 700; }
+.dev-check { font-size: 18px; color: #22c55e; margin-left: auto; }
+
+/* Accept & Join (userB view) */
+.accept-screen { background: #f9fafb; min-height: 100%; padding: 0; }
+
+/* ── FOOTER ── */
+footer { background: var(--white); border-top: 1px solid var(--border); padding: 20px; text-align: center; }
+.footer-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.footer-logo {
+  width: 38px; height: 38px; background: var(--red); border-radius: 11px;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 13px;
+}
+footer p { font-size: 10px; color: var(--muted); font-weight: 500; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; }
+  .right-panel { position: static; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <h1>BPI Family Space · Interactive Demo</h1>
+    <p>Powered by Backbase Engagement Banking Platform</p>
+  </div>
+  <div class="header-controls">
+    <div class="control-group">
+      <span class="control-label">Scenario:</span>
+      <div class="toggle-group">
+        <button class="tog active" id="tog-dep" onclick="setScenario('dependent')">👧 Parent → Child</button>
+        <button class="tog" id="tog-oth" onclick="setScenario('other')">👨‍🍳 Sponsor → Staff</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <span class="control-label">Audience:</span>
+      <div class="toggle-group">
+        <button class="tog active" id="tog-biz" onclick="setAudience('biz')">💼 Business</button>
+        <button class="tog" id="tog-tech" onclick="setAudience('tech')">⚙️ Technical</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+
+    <!-- Sequence Diagram -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <span class="card-title" style="margin:0;">Integration Flow</span>
+        <span id="seq-scenario-label" style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;"></span>
+      </div>
+
+      <!-- Actors -->
+      <div class="seq-actors" id="actors-row"></div>
+
+      <!-- Messages -->
+      <div class="seq-msgs" id="seq-msgs-wrap">
+        <div class="lifelines" id="lifelines-row"></div>
+        <div class="msg-list"  id="msg-list"></div>
+      </div>
+    </div>
+
+    <!-- Step Progress -->
+    <div class="card" style="padding:16px 20px 10px;">
+      <div class="progress-row" id="step-progress"></div>
+    </div>
+
+    <!-- Context Panel -->
+    <div class="context-card biz" id="context-panel">
+      <div class="ctx-header">
+        <div class="ctx-icon" id="ctx-icon">💼</div>
+        <div class="ctx-meta">
+          <span class="ctx-tag" id="ctx-tag">Business Context</span>
+          <span class="ctx-step" id="ctx-step"></span>
+        </div>
+      </div>
+      <p class="ctx-text" id="ctx-text"></p>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Phone -->
+  <div class="right-panel">
+    <div class="phone-frame">
+      <!-- Status bar -->
+      <div class="phone-status">
+        <span class="phone-time">9:41</span>
+        <div class="phone-notch"></div>
+        <span class="phone-bat">🔋 92%</span>
+      </div>
+
+      <!-- App header -->
+      <div class="phone-hdr" id="phone-hdr">
+        <div class="phone-hdr-left">
+          <button class="back-btn" id="back-btn" onclick="prevStep()" style="display:none;">‹</button>
+          <span class="phone-title" id="phone-title">Family Space</span>
+        </div>
+        <span class="phone-bell" id="phone-bell">🔔</span>
+      </div>
+
+      <!-- Screen content -->
+      <div class="phone-content" id="phone-content"></div>
+
+      <!-- Bottom nav -->
+      <div class="phone-nav" id="phone-nav">
+        <div class="nav-tab" id="nav-home">
+          <div class="nav-tab-icon">🏠</div>
+          <div class="nav-tab-lbl">Home</div>
+        </div>
+        <div class="nav-tab">
+          <div class="nav-tab-icon">💳</div>
+          <div class="nav-tab-lbl">Cards</div>
+        </div>
+        <div class="nav-pay">➕</div>
+        <div class="nav-tab">
+          <div class="nav-tab-icon">📋</div>
+          <div class="nav-tab-lbl">History</div>
+        </div>
+        <div class="nav-tab" id="nav-space">
+          <div class="nav-tab-icon">👨‍👩‍👧</div>
+          <div class="nav-tab-lbl">Space</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation controls -->
+    <div class="nav-controls">
+      <button class="nav-btn" id="prev-btn" onclick="prevStep()" disabled>‹ Prev</button>
+      <span class="step-ctr" id="step-ctr">1 / 8</span>
+      <button class="nav-btn fwd" id="next-btn" onclick="nextStep()">Next ›</button>
+    </div>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">BPI</div>
+    <p>BPI Family Space · Powered by Backbase Engagement Banking Platform</p>
+    <p style="color:#d1d5db;">Solution Architecture Demo · For internal presentation only</p>
+  </div>
+</footer>
+
+<!-- ────────────────────────── JS ────────────────────────── -->
+<script>
+// ─── Constants ────────────────────────────────────────────
+const RED    = '#d31145';
+const PURPLE = '#7c3aed';
+const ACTOR_PCT = [8, 34, 66, 92]; // actor center positions (%)
+
+// ─── State ────────────────────────────────────────────────
+let scenario   = 'dependent';
+let audience   = 'biz';
+let step       = 0;
+let aiLoading  = false;
+let permissions = { viewBalance: true, transferFunds: false, payBills: false };
+
+// ─── Scenario Data ─────────────────────────────────────────
+const SCENARIOS = {
+  dependent: {
+    scenarioLabel: 'Parent → Child',
+    actors: [
+      { label:'User A',       sub:'Parent/Sponsor', cls:'',    icon:'👤' },
+      { label:'BPI App',      sub:'Journey Layer',  cls:'bpi', icon:'📱' },
+      { label:'EBP Backend',  sub:'Backbase',       cls:'ebp', icon:'🖥️' },
+      { label:'User B',       sub:'Child (<17)',    cls:'',    icon:'🧒' },
+    ],
+    messages: [
+      { from:0, to:1, label:'Create Space' },
+      { from:0, to:1, label:'Add Child Profile' },
+      { from:0, to:1, label:'Upload PSA & e-Sign' },
+      { from:1, to:2, label:'BSP Compliance Check' },
+      { from:2, to:1, label:'Account Created' },
+      { from:0, to:1, label:'Set Limits' },
+      { from:1, to:3, label:'Child View Ready' },
+      { from:3, to:1, label:'Download & Parent Auth' },
+    ],
+    stepMeta: [
+      { label:'Create Space',
+        biz:'Customer finds Family Space inside their existing BPI app — zero new download needed. Direct entry point from BPI\'s 12M+ customer base.',
+        tech:'App load → Journey Init. EBP feature-flag check. Family Space Journey State Machine activated. User session context loaded.' },
+      { label:'Add Child Profile',
+        biz:'Parent selects "Parent–Child" relationship and enters the child\'s name. Smart UX surfaces the BSP documentation requirement automatically.',
+        tech:'Profile Service invoked. Relationship = DEPENDENT triggers PSA document requirement. KYC journey state initialised. Document checklist generated.' },
+      { label:'Upload PSA & e-Sign',
+        biz:'Parent uploads the PSA Birth Certificate and e-signs parental consent — entirely digital. No branch visit, no physical paperwork required.',
+        tech:'Document Service receives PSA upload. OCR pipeline extracts DOB & name. Parental e-signature hashed & persisted. Submitted to compliance queue.' },
+      { label:'BSP Compliance Check',
+        biz:'BPI\'s system automatically validates the uploaded documents against BSP MORB regulations — replacing a manual compliance officer review instantly.',
+        tech:'Compliance Engine evaluates OCR accuracy, minor age bracket, parent account standing, AML/CTF risk score. Decision returned in under 2 seconds.' },
+      { label:'Account Created',
+        biz:'Child\'s account is provisioned in seconds. Parent receives in-app confirmation — replacing a 45-minute branch experience.',
+        tech:'Arrangement Manager provisions minor sub-account. AccountId linked to parent CIF. Domain event published to event bus. CRM record updated.' },
+      { label:'Set Limits',
+        biz:'Parent defines exactly what the child can do — view balance, set spending caps, toggle transfer rights. Full household governance from one screen.',
+        tech:'IAM Entitlement Engine updates policy matrix. Permission tokens scoped to child accountArrangementId. Gemini AI provides contextual risk guidance.' },
+      { label:'Child View Ready',
+        biz:'The child\'s account is live. BPI pushes a notification to the child\'s device to signal the account is ready for device authorization.',
+        tech:'Journey completion event fired. FCM/APNs push dispatched to child device. Journey state = COMPLETED. Dashboard sync triggered via WebSocket.' },
+      { label:'Download & Parent Auth',
+        biz:'Parent authorizes the child\'s specific phone using QR code — ensuring only trusted, parent-approved devices can access the account.',
+        tech:'Device Trust Service binds hardware fingerprint to child accountId. MFA enrollment triggered. OAuth2 session token scoped to device ID + accountId.' },
+    ],
+  },
+
+  other: {
+    scenarioLabel: 'Sponsor → Member',
+    actors: [
+      { label:'User A',      sub:'Sponsor',       cls:'',    icon:'👤' },
+      { label:'BPI App',     sub:'Journey Layer', cls:'bpi', icon:'📱' },
+      { label:'EBP Backend', sub:'Backbase',      cls:'ebp', icon:'🖥️' },
+      { label:'User B',      sub:'Staff/Other',   cls:'',    icon:'🧑' },
+    ],
+    messages: [
+      { from:0, to:1, label:'Create Space' },
+      { from:0, to:1, label:'Add User B & Relation' },
+      { from:1, to:2, label:'Validate Record' },
+      { from:2, to:3, label:'Invite Sent' },
+      { from:0, to:1, label:'Set Permissions' },
+      { from:1, to:2, label:'Trigger Request' },
+      { from:3, to:1, label:'Accept & Join' },
+    ],
+    stepMeta: [
+      { label:'Create Space',
+        biz:'Customer discovers Family Space to add a household staff member — enabling delegated account access without sharing credentials.',
+        tech:'App load → Journey Init. Feature-flag check via EBP. Family Space Journey activated. Relationship type will be set to OTHER.' },
+      { label:'Add User B & Relation',
+        biz:'User A enters the staff member\'s details and selects the relationship. The system begins a background identity check automatically.',
+        tech:'Profile Service invoked. Relationship = OTHER triggers internal records cross-reference. KYC confidence scoring begins. Threshold set at 80%.' },
+      { label:'Validate Record',
+        biz:'BPI cross-references its own internal customer records — no document upload needed for existing BPI customers. Instant digital verification.',
+        tech:'Backend queries Customer Information Store (CIS). External CISP registry fallback if no match. Match confidence score returned with reason code.' },
+      { label:'Invite Sent',
+        biz:'User B receives a secure, time-limited invitation via SMS/email. They join voluntarily — their digital consent is captured upfront.',
+        tech:'Notification Service dispatches OTP invite. Signed JWT deep-link generated (HS256, 48hr TTL). Accept/decline callback registered in journey state.' },
+      { label:'Set Permissions',
+        biz:'User A configures User B\'s precise access level — view-only, transfer rights, bill payment. Governance is granular and fully auditable.',
+        tech:'IAM Entitlement Engine updates policy matrix for User B. Permission tokens scoped to sponsoring accountArrangementId. Audit log entry created.' },
+      { label:'Trigger Request',
+        biz:'The household connection is activated and synchronized across both user profiles simultaneously — both see the shared space in their dashboards.',
+        tech:'Arrangement Manager propagates across both profile contexts. Notification Service confirms link to both parties. Domain event published to audit log.' },
+      { label:'Accept & Join',
+        biz:'User B accepts the invitation and the shared Family Space goes live. Collaborative household banking is now active for both parties.',
+        tech:'User B accepts via signed JWT validation. Journey state = COMPLETED. Both profiles updated. Dashboard refresh triggered via Server-Sent Events.' },
+    ],
+  },
+};
+
+// ─── Screen HTML Templates ─────────────────────────────────
+function getScreenHTML(sc, s) {
+  if (sc === 'dependent') return getDepScreen(s);
+  return getOthScreen(s);
+}
+
+function getDepScreen(s) {
+  switch(s) {
+    case 0: return `
+      <div class="sp animate-in">
+        <h2 class="welcome-title">Welcome to <span>Family Space</span></h2>
+        <p class="welcome-sub">Securely manage accounts for your children, household staff, or dependents — all inside your BPI app.</p>
+        <div class="feat-card"><div class="feat-icon r">👨‍👩‍👧</div><div class="feat-info"><h4>Unified Dashboard</h4><p>View and manage shared balances</p></div><span class="feat-chev">›</span></div>
+        <div class="feat-card"><div class="feat-icon g">🛡️</div><div class="feat-info"><h4>Secure Controls</h4><p>Custom limits and permissions</p></div><span class="feat-chev">›</span></div>
+        <div class="feat-card"><div class="feat-icon g">🔔</div><div class="feat-info"><h4>Smart Alerts</h4><p>Real-time spending notifications</p></div><span class="feat-chev">›</span></div>
+        <button class="btn-primary" onclick="nextStep()">Get Started →</button>
+      </div>`;
+
+    case 1: return `
+      <div class="sp animate-in">
+        <h3 class="screen-title">Add Member</h3>
+        <p class="screen-sub">Enter your child's details to begin BSP-compliant onboarding.</p>
+        <div class="ff"><label>Full Name</label><input type="text" placeholder="e.g. Maria Santos Jr."></div>
+        <div class="ff"><label>Date of Birth</label><input type="text" placeholder="MM / DD / YYYY"></div>
+        <div class="ff"><label>Relationship</label><select><option>Parent – Child</option></select></div>
+        <div class="reg-notice">
+          <span style="font-size:14px;flex-shrink:0;margin-top:1px;">ℹ️</span>
+          <p><strong>BSP Requirement:</strong> For children under 17, a <strong>PSA Birth Certificate</strong> upload is required. You will e-sign parental consent as legal sponsor.</p>
+        </div>
+        <button class="btn-primary" onclick="nextStep()">Continue →</button>
+      </div>`;
+
+    case 2: return `
+      <div class="sp animate-in">
+        <h3 class="screen-title">Upload Documents</h3>
+        <p class="screen-sub">Upload your child's PSA Birth Certificate for BSP-compliant identity verification.</p>
+        <div class="upload-zone">
+          <div class="u-icon">📄</div>
+          <p class="u-text">Tap to upload PSA Birth Certificate</p>
+          <p class="u-hint">JPG, PNG or PDF · Max 10 MB</p>
+        </div>
+        <div class="uploaded-file">
+          <span style="font-size:18px;">✅</span>
+          <div><p class="uf-name">psa_birth_cert.jpg</p><p class="uf-size">Uploaded · 1.2 MB</p></div>
+        </div>
+        <div class="consent-badge">
+          <span style="font-size:16px;">✍️</span>
+          <span class="cb-label">Parental Consent e-Signed ✓</span>
+        </div>
+        <button class="btn-primary" onclick="nextStep()">Submit & Verify →</button>
+      </div>`;
+
+    case 3: return `
+      <div class="animate-in">
+        <div class="proc-wrap">
+          <div class="proc-spinner"></div>
+          <h3 class="proc-title">BSP Compliance Check</h3>
+          <p class="proc-sub">Validating against BSP MORB regulations…</p>
+        </div>
+        <div class="proc-steps">
+          <div class="proc-step"><div class="ps-icon done">✅</div><div><p class="ps-text">Document Received</p><p class="ps-sub">PSA Birth Certificate stored securely</p></div></div>
+          <div class="proc-step"><div class="ps-icon done">✅</div><div><p class="ps-text">OCR Validation</p><p class="ps-sub">Name and DOB extracted & verified</p></div></div>
+          <div class="proc-step"><div class="ps-icon loading">⚙️</div><div><p class="ps-text">BSP MORB Rules Check</p><p class="ps-sub">Compliance engine evaluating…</p></div></div>
+          <div class="proc-step" style="opacity:.4;"><div class="ps-icon pending">⏳</div><div><p class="ps-text">Account Provisioning</p><p class="ps-sub">Awaiting compliance approval</p></div></div>
+        </div>
+        <div class="proc-badge">⚡ Backbase Compliance Engine · AML/CTF Risk Score calculated</div>
+      </div>`;
+
+    case 4: return `
+      <div class="sp animate-in">
+        <div class="suc-card">
+          <div class="suc-icon">✅</div>
+          <h3 class="suc-title">Child Account Provisioned!</h3>
+          <p class="suc-text">Account created under your sponsorship. BSP compliance confirmed.</p>
+          <div class="acct-badge">
+            <div><p class="acct-lbl">Account Type</p><p class="acct-val">BPI Junior Savings</p></div>
+            <div style="text-align:right;"><p class="acct-lbl">Account No.</p><p class="acct-val">****-4521</p></div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="nextStep()">Set Permissions →</button>
+      </div>`;
+
+    case 5: return `
+      <div class="sp animate-in">
+        <h3 class="screen-title">Member Access</h3>
+        <p class="screen-sub">Define what your child can see and do.</p>
+        ${permRowHTML('viewBalance','View Balance','Child can see account balance')}
+        ${permRowHTML('transferFunds','Transfer Funds','Requires parent approval')}
+        ${permRowHTML('payBills','Pay Bills','Bill payment access')}
+        <button class="ai-btn" onclick="showAiAdvice()">
+          <div class="ai-inner"><div class="ai-icon-wrap">✨</div><div><div class="ai-lbl-top">Gemini Intelligence</div><div class="ai-lbl">AI Safety Check</div></div></div>
+          <span style="color:rgba(255,255,255,.4);font-size:16px;">›</span>
+        </button>
+        <div class="ai-advice-box" id="ai-box" style="display:none;"></div>
+        <button class="btn-primary" onclick="nextStep()" style="margin-top:10px;">Confirm Permissions →</button>
+      </div>`;
+
+    case 6: return `
+      <div class="animate-in" style="background:#f9fafb;min-height:100%;">
+        <div class="notif-card">
+          <div class="notif-icon">🔔</div>
+          <div class="notif-info"><h4>Family Space Alert</h4><p>Child account is now active</p></div>
+        </div>
+        <div class="invite-card">
+          <span class="inv-emoji">👶</span>
+          <h3>Child Account Ready</h3>
+          <p>BPI Junior Savings account is live under your sponsorship. Authorize your child's device to grant mobile access.</p>
+          <button class="btn-primary" onclick="nextStep()">Authorize Device →</button>
+        </div>
+      </div>`;
+
+    case 7: return `
+      <div class="sp animate-in">
+        <div style="text-align:center;padding:12px 0 16px;">
+          <div style="width:60px;height:60px;background:#fff0f3;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 10px;">📱</div>
+          <h3 class="screen-title">Child Device Access</h3>
+          <p class="screen-sub">Authorize your child's device to complete account setup.</p>
+        </div>
+        <div class="device-list">
+          <div class="device-row">
+            <div class="dev-icon">📲</div>
+            <div class="dev-info"><h4>App Downloaded</h4><p>iPhone 13 — "Junior's Phone"</p></div>
+            <span class="dev-check">✅</span>
+          </div>
+          <div class="device-row">
+            <div class="dev-icon pend">📷</div>
+            <div class="dev-info"><h4>QR Authorization</h4><p class="act">Action Required — scan to bind</p></div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="resetDemo()">Authorize & Finish 🎉</button>
+      </div>`;
+
+    default: return '';
+  }
+}
+
+function getOthScreen(s) {
+  switch(s) {
+    case 0: return `
+      <div class="sp animate-in">
+        <h2 class="welcome-title">Welcome to <span>Family Space</span></h2>
+        <p class="welcome-sub">Securely share account access with household staff or trusted members — no credential sharing needed.</p>
+        <div class="feat-card"><div class="feat-icon r">👥</div><div class="feat-info"><h4>Delegated Access</h4><p>Controlled permissions for members</p></div><span class="feat-chev">›</span></div>
+        <div class="feat-card"><div class="feat-icon g">🛡️</div><div class="feat-info"><h4>Secure Controls</h4><p>Custom limits and permissions</p></div><span class="feat-chev">›</span></div>
+        <div class="feat-card"><div class="feat-icon g">📋</div><div class="feat-info"><h4>Audit Trail</h4><p>Full activity log per member</p></div><span class="feat-chev">›</span></div>
+        <button class="btn-primary" onclick="nextStep()">Get Started →</button>
+      </div>`;
+
+    case 1: return `
+      <div class="sp animate-in">
+        <h3 class="screen-title">Add Member</h3>
+        <p class="screen-sub">Enter the staff member's details to begin identity validation.</p>
+        <div class="ff"><label>Full Name</label><input type="text" placeholder="e.g. Jose Dela Cruz"></div>
+        <div class="ff"><label>BPI Account No. (Optional)</label><input type="text" placeholder="For faster verification"></div>
+        <div class="ff"><label>Relationship</label><select><option>Household Staff</option><option>Trusted Member</option><option>Other</option></select></div>
+        <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:14px;padding:10px 12px;display:flex;gap:8px;margin-bottom:14px;">
+          <span style="font-size:13px;flex-shrink:0;">ℹ️</span>
+          <p style="font-size:10px;color:#1d4ed8;font-weight:600;line-height:1.6;">BPI will cross-reference internal records to verify identity automatically. No physical documents needed for existing customers.</p>
+        </div>
+        <button class="btn-primary" onclick="nextStep()">Continue →</button>
+      </div>`;
+
+    case 2: return `
+      <div class="animate-in">
+        <div class="proc-wrap">
+          <div class="proc-spinner"></div>
+          <h3 class="proc-title">Validating Identity</h3>
+          <p class="proc-sub">Cross-referencing BPI internal records…</p>
+        </div>
+        <div class="proc-steps">
+          <div class="proc-step"><div class="ps-icon done">✅</div><div><p class="ps-text">Request Received</p><p class="ps-sub">Member details submitted to backend</p></div></div>
+          <div class="proc-step"><div class="ps-icon loading">⚙️</div><div><p class="ps-text">Customer Information Store</p><p class="ps-sub">Cross-referencing BPI records…</p></div></div>
+          <div class="proc-step" style="opacity:.4;"><div class="ps-icon pending">⏳</div><div><p class="ps-text">Identity Confidence Score</p><p class="ps-sub">Threshold check at 80%</p></div></div>
+          <div class="proc-step" style="opacity:.4;"><div class="ps-icon pending">⏳</div><div><p class="ps-text">Relationship Validation</p><p class="ps-sub">Awaiting confidence result</p></div></div>
+        </div>
+        <div class="proc-badge">⚡ Backbase KYC Engine · CISP registry fallback active</div>
+      </div>`;
+
+    case 3: return `
+      <div class="sp animate-in">
+        <div class="invite-sent">
+          <div class="is-icon">📧</div>
+          <h3 class="is-title">Invitation Dispatched</h3>
+          <p class="is-text">A secure, time-limited invite link has been sent to User B via SMS and email. They must accept to join.</p>
+          <div class="is-badge">⏱️ Link expires in 48 hours</div>
+        </div>
+        <div style="padding:0 0 0 0;">
+          <div style="background:#f9fafb;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin-top:10px;">
+            <p style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:.06em;margin-bottom:6px;">Delivery Status</p>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span>📱</span><div><p style="font-size:11px;font-weight:700;">SMS sent</p><p style="font-size:9px;color:var(--muted);">+63 917 *** 4521</p></div><span style="margin-left:auto;color:#22c55e;font-size:13px;">✅</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span>📩</span><div><p style="font-size:11px;font-weight:700;">Email sent</p><p style="font-size:9px;color:var(--muted);">j***@gmail.com</p></div><span style="margin-left:auto;color:#22c55e;font-size:13px;">✅</span></div>
+          </div>
+          <button class="btn-primary" onclick="nextStep()">Next Step →</button>
+        </div>
+      </div>`;
+
+    case 4: return `
+      <div class="sp animate-in">
+        <h3 class="screen-title">Member Access</h3>
+        <p class="screen-sub">Define what User B can see and do.</p>
+        ${permRowHTML('viewBalance','View Balance','Can see account balance')}
+        ${permRowHTML('transferFunds','Transfer Funds','Can initiate transfers')}
+        ${permRowHTML('payBills','Pay Bills','Can pay bills')}
+        <button class="ai-btn" onclick="showAiAdvice()">
+          <div class="ai-inner"><div class="ai-icon-wrap">✨</div><div><div class="ai-lbl-top">Gemini Intelligence</div><div class="ai-lbl">AI Safety Check</div></div></div>
+          <span style="color:rgba(255,255,255,.4);font-size:16px;">›</span>
+        </button>
+        <div class="ai-advice-box" id="ai-box" style="display:none;"></div>
+        <button class="btn-primary" onclick="nextStep()" style="margin-top:10px;">Confirm Permissions →</button>
+      </div>`;
+
+    case 5: return `
+      <div class="animate-in" style="height:100%;">
+        <div class="sync-screen">
+          <div class="sync-graphic">
+            <div class="sync-bg">🔗</div>
+            <div class="sync-pulse"></div>
+          </div>
+          <h3 class="sync-title">Activating Connection</h3>
+          <p class="sync-sub">Arrangement Manager syncing both profiles…</p>
+          <div class="sync-badge">⚡ Backbase Arrangement Manager</div>
+          <button class="btn-primary" onclick="nextStep()" style="width:200px;">View Result →</button>
+        </div>
+      </div>`;
+
+    case 6: return `
+      <div class="animate-in accept-screen">
+        <div class="notif-card">
+          <div class="notif-icon">🔔</div>
+          <div class="notif-info"><h4>Family Hub Invitation</h4><p>Tap to view and respond</p></div>
+        </div>
+        <div class="invite-card">
+          <span class="inv-emoji">🤝</span>
+          <h3>Accept Invitation?</h3>
+          <p>User A has invited you to join their Family Space. You'll have shared account oversight based on assigned permissions.</p>
+          <button class="btn-primary" onclick="resetDemo()">Accept & Join Space ✓</button>
+          <button class="btn-ghost" style="margin-top:8px;">Decline</button>
+        </div>
+      </div>`;
+
+    default: return '';
+  }
+}
+
+// ─── Permission toggle helper ──────────────────────────────
+function permRowHTML(key, label, desc) {
+  const on = permissions[key];
+  return `
+    <div class="perm-row">
+      <div class="perm-info"><h4>${label}</h4><p>${desc}</p></div>
+      <button class="tog-sw ${on?'on':'off'}" onclick="togglePerm('${key}')" id="sw-${key}">
+        <div class="tog-thumb"></div>
+      </button>
+    </div>`;
+}
+
+function togglePerm(key) {
+  permissions[key] = !permissions[key];
+  const sw = document.getElementById('sw-' + key);
+  if (sw) {
+    sw.className = 'tog-sw ' + (permissions[key] ? 'on' : 'off');
+  }
+}
+
+// ─── AI Advice ─────────────────────────────────────────────
+async function showAiAdvice() {
+  const box = document.getElementById('ai-box');
+  if (!box) return;
+  box.style.display = 'block';
+  box.innerHTML = '<p style="color:#92400e;font-size:11px;">✨ Asking Gemini…<span style="animation:loadPulse 1s infinite;display:inline-block;margin-left:4px;">⏳</span></p>';
+
+  const apiKey = '';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+  const rel = scenario === 'dependent' ? 'Parent-Child (minor under 17)' : 'Household Staff';
+  const prompt = `I am setting up BPI Family Space permissions for a member with relationship: "${rel}".
+Recommend which of these to enable for safety: View Balance, Transfer Funds, Pay Bills.
+Be concise — max 3 bullets with a one-line reason each.`;
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response.';
+    box.innerHTML = `<p>${text}</p>`;
+  } catch {
+    box.innerHTML = `<p>• <strong>View Balance:</strong> Enable — low risk, builds financial literacy.<br>• <strong>Transfer Funds:</strong> Disable — high risk for child/staff; requires parental oversight.<br>• <strong>Pay Bills:</strong> Disable — limit spending autonomy until trust is established.</p>`;
+  }
+}
+
+// ─── Render Functions ──────────────────────────────────────
+function renderActors() {
+  const sc = SCENARIOS[scenario];
+  const row = document.getElementById('actors-row');
+  row.innerHTML = sc.actors.map(a => `
+    <div class="seq-actor">
+      <div class="actor-box ${a.cls}">
+        <span class="actor-icon">${a.icon}</span>
+        <div>
+          <div class="actor-name">${a.label}</div>
+          <div class="actor-role ${a.cls === 'bpi' ? 'red' : a.cls === 'ebp' ? 'purple' : 'gray'}">${a.sub}</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderLifelines() {
+  const ll = document.getElementById('lifelines-row');
+  ll.innerHTML = SCENARIOS[scenario].actors.map(() => '<div class="lifeline"></div>').join('');
+}
+
+function renderMessages() {
+  const sc = SCENARIOS[scenario];
+  const msgs = sc.messages;
+  const list = document.getElementById('msg-list');
+
+  list.innerHTML = msgs.map((msg, idx) => {
+    const state = idx < step ? 'past' : idx === step ? 'active' : 'future';
+    const a = ACTOR_PCT[msg.from];
+    const b = ACTOR_PCT[msg.to];
+    const left  = Math.min(a, b);
+    const width = Math.abs(a - b);
+    const dir   = b > a ? 'r' : 'l';
+    const midPct = (a + b) / 2;
+
+    return `
+      <div class="msg-row ${state}">
+        <div class="arrow-line ${state}" style="left:${left}%;width:${width}%;">
+          <div class="arrowhead ${dir} ${state}"></div>
+          <div class="msg-label ${state}" style="left:${midPct - left}%;transform:translateX(-50%);">${msg.label}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderProgress() {
+  const sc = SCENARIOS[scenario];
+  const msgs = sc.messages;
+  const bar = document.getElementById('step-progress');
+  let html = '';
+  msgs.forEach((msg, idx) => {
+    const state = idx < step ? 'done' : idx === step ? 'current' : 'todo';
+    html += `<div class="step-node">
+      <div class="step-dot ${state}">${idx < step ? '✓' : idx + 1}</div>
+      <div class="step-lbl ${state}">${msg.label}</div>
+    </div>`;
+    if (idx < msgs.length - 1) {
+      html += `<div class="step-conn ${idx < step ? 'done' : 'todo'}"></div>`;
+    }
+  });
+  bar.innerHTML = html;
+}
+
+function renderContext() {
+  const sc = SCENARIOS[scenario];
+  const meta = sc.stepMeta[step];
+  const panel = document.getElementById('context-panel');
+  panel.className = 'context-card ' + audience;
+  document.getElementById('ctx-icon').textContent  = audience === 'biz' ? '💼' : '⚙️';
+  document.getElementById('ctx-tag').textContent   = audience === 'biz' ? 'Business Context' : 'Technical Detail';
+  document.getElementById('ctx-step').textContent  = `Step ${step + 1}: ${meta.label}`;
+  document.getElementById('ctx-text').textContent  = audience === 'biz' ? meta.biz : meta.tech;
+}
+
+function renderPhone() {
+  const sc = SCENARIOS[scenario];
+  const msgs = sc.messages;
+  const maxStep = msgs.length - 1;
+
+  // Back button
+  const backBtn = document.getElementById('back-btn');
+  backBtn.style.display = step > 0 && step < maxStep ? 'block' : 'none';
+
+  // Title
+  const isUserBView = (scenario === 'dependent' && step === 6) ||
+                      (scenario === 'other'     && step === 6);
+  document.getElementById('phone-title').textContent = isUserBView ? 'Notification' : 'Family Space';
+
+  // Bell
+  const bell = document.getElementById('phone-bell');
+  bell.className = 'phone-bell' + (step >= (maxStep - 1) ? ' alert' : '');
+
+  // Nav tab highlights
+  document.getElementById('nav-home').className  = 'nav-tab' + (step === 0 ? ' active' : '');
+  document.getElementById('nav-space').className = 'nav-tab' + (step > 0  ? ' active' : '');
+
+  // Screen content
+  document.getElementById('phone-content').innerHTML =
+    `<div class="animate-in" style="height:100%;">${getScreenHTML(scenario, step)}</div>`;
+}
+
+function renderNavControls() {
+  const maxStep = SCENARIOS[scenario].messages.length - 1;
+  document.getElementById('prev-btn').disabled = step === 0;
+  document.getElementById('next-btn').disabled = step === maxStep;
+  document.getElementById('step-ctr').textContent = `${step + 1} / ${maxStep + 1}`;
+}
+
+function renderScenarioLabel() {
+  document.getElementById('seq-scenario-label').textContent = SCENARIOS[scenario].scenarioLabel;
+}
+
+// ─── Full Render ───────────────────────────────────────────
+function render() {
+  renderScenarioLabel();
+  renderActors();
+  renderLifelines();
+  renderMessages();
+  renderProgress();
+  renderContext();
+  renderPhone();
+  renderNavControls();
+}
+
+// ─── Navigation ────────────────────────────────────────────
+function nextStep() {
+  const max = SCENARIOS[scenario].messages.length - 1;
+  if (step < max) { step++; render(); }
+}
+
+function prevStep() {
+  if (step > 0) { step--; render(); }
+}
+
+function resetDemo() {
+  step = 0;
+  permissions = { viewBalance: true, transferFunds: false, payBills: false };
+  render();
+}
+
+// ─── Toggle Handlers ───────────────────────────────────────
+function setScenario(sc) {
+  scenario = sc;
+  step = 0;
+  permissions = { viewBalance: true, transferFunds: false, payBills: false };
+  document.getElementById('tog-dep').className = 'tog' + (sc === 'dependent' ? ' active' : '');
+  document.getElementById('tog-oth').className = 'tog' + (sc === 'other'     ? ' active' : '');
+  render();
+}
+
+function setAudience(a) {
+  audience = a;
+  document.getElementById('tog-biz').className  = 'tog' + (a === 'biz'  ? ' active' : '');
+  document.getElementById('tog-tech').className = 'tog' + (a === 'tech' ? ' active' : '');
+  renderContext();
+}
+
+// ─── Boot ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', render);
+</script>
+</body>
+</html>
